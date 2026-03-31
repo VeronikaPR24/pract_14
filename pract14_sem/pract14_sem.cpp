@@ -3,6 +3,7 @@
 #include <conio.h>
 #include <iostream>
 #include <Windows.h>
+#include <string>
 #define MAX_CLIENTS 20
 #define CLUB_CAPACITY 4
 
@@ -20,7 +21,7 @@ struct ClientRecord {
 struct ClientInfo
 {
 	ClientRecord Info;
-	char Name[100];
+	std::string Name;
 };
 
 struct ClubState {
@@ -62,7 +63,7 @@ DWORD WINAPI Client(LPVOID lpParam) {
 	club.clienst[index].Info.arriveTick = time;
 	club.clienst[index].Info.served = FALSE;
 	club.clienst[index].Info.timeout = FALSE;
-	sprintf_s(club.clienst[index].Name, "Клиент %d", index + 1);
+	club.clienst[index].Name = "Клиент " + std::to_string(index + 1);
 	cout << club.clienst[index].Name << " пришел" << endl;
 	LeaveCriticalSection(&crit_s);
 
