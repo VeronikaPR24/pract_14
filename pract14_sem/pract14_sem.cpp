@@ -1,4 +1,4 @@
-﻿// pract14_sem.cpp : Этот файл содержит функцию "main". Здесь начинается и заканчивается выполнение программы.
+// pract14_sem.cpp : Этот файл содержит функцию "main". Здесь начинается и заканчивается выполнение программы.
 //
 #include <conio.h>
 #include <iostream>
@@ -37,6 +37,9 @@ HANDLE semaph;
 HANDLE clientsThread[MAX_CLIENTS];
 CRITICAL_SECTION crit_s;
 BOOL finish = false;
+double sr_timeoutClient = 0;
+double sr_servedClient = 0;
+double totalServedClient = 0;
 int variant = 1;
 
 DWORD WINAPI Nablud(LPVOID lpParam) {
@@ -81,14 +84,20 @@ DWORD WINAPI Client(LPVOID lpParam) {
 		club.clienst[index].Info.startTick = start;
 		club.clienst[index].Info.served = TRUE;
 		club.currentVisitors++;
+		DWORD timeoutCl = start - club.clienst[index].Info.arriveTick;
+		sr_timeoutClient += timeoutCl;
+
 		if (club.currentVisitors > club.maxVisitors){
 			club.maxVisitors = club.currentVisitors;
 		}
-		
+
 		cout << "Занял рабочее место " << club.clienst[index].Name << endl;
 		LeaveCriticalSection(&crit_s);
 		Sleep(work);
 		EnterCriticalSection(&crit_s);
+		DWORD servedCl = club.clienst[index].Info.endTick - start;
+		sr_servedClient += servedCl;
+		totalServedClient++;
 		club.currentVisitors--;
 		club.servedCount++;
 		club.clienst[index].Info.endTick = GetTickCount();
@@ -114,7 +123,6 @@ int main()
 	setlocale(0, "rus");
 	cout << "С семафором - 1, без - 2" << endl;
 	cin >> variant;
-
 	HANDLE hClientThread[MAX_CLIENTS];
 	HANDLE hNablud;
 	InitializeCriticalSection(&crit_s);
@@ -122,7 +130,7 @@ int main()
 	if (variant == 1) {
 		semaph = CreateSemaphore(NULL, CLUB_CAPACITY, CLUB_CAPACITY, NULL);
 		if (semaph == NULL) {
-			cout << "Ошибка создания семафора!" << endl;
+			cout << "Ошибка создания семафора" << endl;
 			return 1;
 		}
 	}
@@ -132,6 +140,7 @@ int main()
 
 	for (int i = 0; i < MAX_CLIENTS; i++) {
 		hClientThread[i] = CreateThread(NULL, 0, Client, (LPVOID)i, 0, NULL);
+		Sleep(20);
 		if (i < 8)
 			SetThreadPriority(hClientThread[i], THREAD_PRIORITY_NORMAL);
 		else if(i < 16)
@@ -154,5 +163,10 @@ int main()
 	}
 
 	DeleteCriticalSection(&crit_s);
+	
+	double finish_srTC = sr_timeoutClient / totalServedClient;
+	double finish_srSC = sr_servedClient / totalServedClient;
+	cout << "среднее время ожидания " << finish_srTC << endl;
+	cout << "среднее время обслуживания " << finish_srSC << endl;
 	return 0;
 }
